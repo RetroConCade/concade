@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Concade - Retro Arcade Konsole</title>
+<style>
+:root {
+  --bg-dark: #031842;
+  --bg-card: #062259;
+  --pink: #ff1464;
+  --cyan: #00a8ff;
+  --light: #f0f4f8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg-dark); color: var(--light); font-family: 'Segoe UI', sans-serif; line-height: 1.6; overflow-x: hidden; }
+
+/* HEADER & ANIMATION */
+.header { position: relative; width: 100%; height: 175px; background: linear-gradient(180deg, #020f2b 0%, var(--bg-dark) 100%); border-bottom: 4px solid var(--cyan); overflow: hidden; }
+.cloud { position: absolute; top: 20px; font-size: 28px; opacity: 0.5; animation: moveLeft 20s linear infinite; }
+
+/* Kokosnuss bei left: 18% */
+.runner { position: absolute; bottom: 4px; left: 18%; width: 65px; height: 75px; z-index: 10; animation: jump 2.5s ease-in-out infinite; }
+.runner svg { width: 100%; height: 100%; filter: drop-shadow(0 0 8px rgba(255,20,100,0.6)); animation: wobble 0.4s infinite alternate; }
+.lines { position: absolute; left: -26px; bottom: 12px; color: var(--cyan); font-weight: bold; animation: blink 0.3s infinite alternate; }
+
+/* Tetris-Blöcke */
+.block { position: absolute; bottom: 0; display: grid; gap: 2px; animation: slide 5s linear infinite; }
+.b2 { animation-delay: 2.5s; }
+.cell { width: 22px; height: 22px; border-radius: 3px; border: 2px solid rgba(255,255,255,0.4); }
+
+.t-blk { grid-template-columns: repeat(3, 22px); grid-template-rows: repeat(2, 22px); }
+.t-blk .cell { background: var(--pink); box-shadow: 0 0 8px var(--pink); }
+.t-blk .p1 { grid-column: 2; grid-row: 1; }
+.t-blk .p2 { grid-column: 1; grid-row: 2; }
+.t-blk .p3 { grid-column: 2; grid-row: 2; }
+.t-blk .p4 { grid-column: 3; grid-row: 2; }
+
+.l-blk { grid-template-columns: repeat(2, 22px); grid-template-rows: repeat(3, 22px); }
+.l-blk .cell { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.l-blk .p1 { grid-column: 1; grid-row: 1; }
+.l-blk .p2 { grid-column: 1; grid-row: 2; }
+.l-blk .p3 { grid-column: 1; grid-row: 3; }
+.l-blk .p4 { grid-column: 2; grid-row: 3; }
+
+@keyframes moveLeft { 0% { left: 105%; } 100% { left: -10%; } }
+@keyframes slide { 0% { left: 105%; } 100% { left: -15%; } }
+@keyframes wobble { 0% { transform: rotate(-4deg); } 100% { transform: rotate(4deg); } }
+@keyframes blink { 0% { opacity: 0.3; } 100% { opacity: 1; } }
+
+/* Exakt berechnet: Block erreicht left:18% bei 45% der 2.5s-Schleife */
+@keyframes jump {
+  0%, 24% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(-95px) rotate(14deg); }
+  66%, 100% { transform: translateY(0) rotate(0deg); }
+}
+
+/* HAUPTCONTAINER */
+.wrap { max-width: 900px; margin: 0 auto 50px; border: 3px solid var(--cyan); border-top: none; padding: 30px; background: rgba(6,34,89,0.45); }
+.logo-box { text-align: center; margin-bottom: 30px; padding: 18px; border: 3px solid var(--cyan); border-radius: 12px; background: var(--bg-dark); box-shadow: 0 0 18px rgba(0,168,255,0.3); }
+
+nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 35px; padding-bottom: 18px; border-bottom: 1px dashed var(--cyan); }
+nav a { color: var(--light); text-decoration: none; font-size: 0.9rem; padding: 6px 14px; border: 1px solid var(--pink); border-radius: 20px; transition: 0.3s; }
+nav a:hover { background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+
+.sec { margin-bottom: 30px; padding: 22px; background: var(--bg-card); border-radius: 10px; border-left: 5px solid var(--pink); }
+h2 { color: var(--pink); font-size: 1.45rem; margin-bottom: 12px; text-transform: uppercase; border-bottom: 2px solid rgba(0,168,255,0.3); padding-bottom: 4px; }
+p { margin-bottom: 10px; }
+ul { list-style: none; }
+ul li { margin-bottom: 8px; padding-left: 18px; position: relative; }
+ul li::before { content: "▶"; color: var(--cyan); position: absolute; left: 0; font-size: 0.8rem; top: 3px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 12px; }
+.member { background: var(--bg-dark); padding: 14px; border-radius: 8px; border: 1px solid var(--cyan); }
+.member h3 { color: var(--cyan); }
+.member span { color: var(--pink); font-weight: bold; font-size: 0.85rem; display: block; margin-bottom: 6px; }
+.price { display: inline-block; background: var(--pink); font-weight: bold; padding: 5px 15px; border-radius: 5px; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="cloud">☁️</div>
+  <div class="runner">
+    <span class="lines">===</span>
+    <svg viewBox="0 0 100 110">
+      <path d="M56 48 L66 18 L84 22" stroke="#00a8ff" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <line x1="44" y1="48" x2="34" y2="20" stroke="#ff1464" stroke-width="3"/>
+      <path d="M18 26 Q34 8 50 24 Z" fill="#ff1464"/>
+      <circle cx="50" cy="72" r="28" fill="#ff1464"/>
+      <ellipse cx="50" cy="50" rx="22" ry="7" fill="#031842" stroke="#ff1464" stroke-width="3"/>
+      <path d="M35 65 Q33 78 38 88 M65 65 Q67 78 62 88 M50 72 L50 92" stroke="#031842" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="block t-blk"><div class="cell p1"></div><div class="cell p2"></div><div class="cell p3"></div><div class="cell p4"></div></div>
+  <div class="block l-blk b2"><div class="cell p1"></div><div class="cell p2"></div><div class="cell p3"></div><div class="cell p4"></div></div>
+</header>
+
+<div class="wrap">
+  <!-- ORIGINALGETREUES CONCADE-LOGO -->
+  <div class="logo-box">
+    <svg style="max-width:480px;width:100%;height:auto;" viewBox="0 0 640 185">
+      <!-- Dickes eckiges 'c' -->
+      <path d="M105 55 H55 Q35 55 35 75 V125 Q35 145 55 145 H105 V116 H68 V84 H105 Z" fill="#ff1464"/>
+      <!-- Kokosnuss als 'o' -->
+      <path d="M168 62 L182 24 L208 29" stroke="#ff1464" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="152" y1="62" x2="140" y2="26" stroke="#ff1464" stroke-width="4"/>
+      <path d="M116 34 Q140 8 164 31 Z" fill="#ff1464"/>
+      <circle cx="160" cy="102" r="42" fill="#ff1464"/>
+      <ellipse cx="160" cy="68" rx="33" ry="9" fill="#031842" stroke="#ff1464" stroke-width="4"/>
+      <path d="M137 92 Q134 112 141 128 M183 92 Q186 112 179 128 M160 100 L160 132" stroke="#031842" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <!-- Eckiges 'n' mit dem langen Balken nach rechts unter 'cade' -->
+      <path d="M214 145 V55 H266 Q284 55 284 73 V146 H386 V170 H272 Q254 170 254 152 V84 H244 V145 Z" fill="#ff1464"/>
+      <!-- Kursives 'cade' -->
+      <text x="295" y="132" fill="#ff1464" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="88" letter-spacing="1">cade</text>
+    </svg>
+  </div>
+
+  <nav>
+    <a href="#firma">ConCade</a>
+    <a href="#produkt">Unser Produkt</a>
+    <a href="#daten">Technische Daten</a>
+    <a href="#team">Unser Team</a>
+    <a href="#spiele">Unsere Spiele</a>
+    <a href="#anleitung">Anleitung</a>
+    <a href="#kontakt">Kontakt</a>
+    <a href="#impressum">Impressum</a>
+  </nav>
+
+  <div class="sec" id="firma">
+    <h2>Willkommen bei ConCade!</h2>
+    <p><strong>Willkommen bei ConCade</strong> – wir bringen die Begeisterung für traditionelle Spielhallen zurück in den Alltag. Was als Leidenschaft für die Glanzzeit des „Gamings“ begonnen hat, ist heute unser Ziel: Wir entwickeln Geräte, die Nostalgie nicht nur nachahmen, sondern sie mit zeitgemäßer Technologie neu interpretieren. Mit dem RETRO67 haben wir unsere Vorstellung einer kompakten Tisch-Arcade-Konsole zum Leben erweckt. </p>
+    <p><strong>Unsere Philosophie:</strong></p>
+ <p>Bei Concade sind wir überzeugt, dass großartige Spiele zeitlos sind – doch die Art und Weise, wie wir auf diese zugreifen, sollte unserer Zeit gemäß sein. Daher geben wir uns nicht mit simplen Nachbauten zufrieden. Wir kombinieren das authentische, taktile Erlebnis eines echten Joysticks und reaktionsschneller Action-Tasten mit innovativen Technologien wie NFC-Karten welche Benutzer speichern und Sprachsteuerung, welche den Zugriff noch weiter erleichtert. Unser Ziel ist es, Technik so benutzerfreundlich zu gestalten, dass nichts zwischen Ihnen und dem Spielvergnügen steht. </p>
+ <p><strong>Qualität, die man wahrnimmt:</strong></p>
+ <p>Hinter Concade steht ein Team aus Erfindern, Designern und echten Gaming-Enthusiasten. Jedes Detail – vom klaren Display bis zum Klicken der Tasten wird von uns mit höchstem Anspruch an Verarbeitung und Langlebigkeit entwickelt. Wir produzieren keine Wegwerf-Gadgets, sondern sorgfältig gestaltete Maschinen, die sofort für interessante Gespräche und gemeinsame Highscore-Jagden sorgen. Concade steht für Liebe zum Detail, den Mut zu innovativen Ideen und vor allem für eines: pure Spielfreude.</p>
+    <span class="price">Preis: ca. 200 €</span>
+  </div>
+
+  <div class="sec" id="produkt">
+    <h2>Unser Produkt:</h2>
+    <ul>
+	<p><strong> RETRO67 </strong> – die kompakte Tabletop-Arcade-Konsole von Concade!</p>
+	<p>Wir bringen echtes Arcade-Feeling direkt auf deinen Schreibtisch. Ob du in nostalgischen Kindheitserinnerungen schwelgen oder Klassiker neu entdecken möchtest: Die RETRO67 vereint das unverwechselbare Design traditioneller Spielautomaten mit moderner Technik – in einem Format, das auf jeden Tisch passt.</p>
+	<p><strong>Authentisches Steuerungsgefühl trifft auf moderne Technologie</strong></p>
+	<p></p>
+      <li><strong>Präzision wie in der Spielhalle: </strong>Der griffige Joystick und die vier reaktionsschnellen Aktionstasten ermöglichen ein direktes, taktiles Spielerlebnis. Jede Bewegung und jeder Befehl wird präzise umgesetzt.</li>
+      <li><strong>Brillantes Display: </strong>Der hochauflösende Bildschirm setzt Pixel-Art und Retro-Grafiken gestochen scharf und mit hohem Kontrast in Szene.</li>
+      <li><strong>Einfach auflegen und loslegen (NFC): </strong>Schluss mit langem Suchen in komplexen Menüs. Dank integrierter NFC-Technologie genügt ein kurzes Auflegen deiner Spielkarte, um sofort ins Spiel einzutauchen.</li>
+      <li><strong>Intuitive Sprachsteuerung: </strong>Starte deine Lieblingsspiele oder passe Einstellungen ganz bequem per Sprachbefehl an.</li>
+    </ul>
+  </div>
+
+ <div class="sec" id="daten">
+    <h2>Technische Daten:</h2>
+    <ul>
+      <li><strong>Modellname:</strong> Concade RETRO67 (Singleplayer Edition)</li>
+      <li><strong>Innenleben:</strong> Leistungsstarker Mini-PC mit integriertem Motherboard und NFC-Card-Reader</li>
+      <li><strong>Betriebssystem & Software:</strong> Windows 11 & RetroArch Emulator</li>
+      <li><strong>Steuerung:</strong> Arcade-Joystick, 4 farbige Action-Buttons, 3 Funktionstasten & Spracherkennung</li>
+      <li><strong>Gehäuse & Display:</strong> Fest verbauter Monitor im kompakten Kunststoffgehäuse mit Kippschalter</li>
+    </ul>
+  </div>
+
+  <div class="sec" id="team">
+    <h2>Unser Team:</h2>
+    <div class="grid">
+      <div class="member"><h3>Elias</h3><span>Projektleiter & Hardware</span><p>Koordiniert das Projekt und baut die physische Hardware im Inneren auf.</p></div>
+      <div class="member"><h3>Alexandra</h3><span>Stellvertreterin · Software & Doku</span><p>Entwickelt die Software-Logik mit und verantwortet die Dokumentation.</p></div>
+      <div class="member"><h3>Karina</h3><span>Software & Hardware</span><p>Unterstützt bei der Zusammenstellung der Software & Hardware</p></div>
+      <div class="member"><h3>Roman</h3><span>Website & Design</span><p>Gestaltet den digitalen Auftritt und das visuelle Branding von Concade.</p></div>
+      <div class="member"><h3>Lukas</h3><span>Design & Sprachsteuerung</span><p>Mitgestaltung des Produktdesigns sowie Entwicklung und Programmierung der Sprachsteuerung.</p></div>
+    </div>
+  </div>
+
+  <div class="sec" id="spiele">
+    <h2>Unsere Spiele:</h2>
+    <p>Auf der RETRO67 sind fünf ikonische Videospiele bereits vorinstalliert, welche flüssig über unseren Emulator <strong>RetroArch</strong> laufen. Dank unserer NFC-Karten-Technologie kannst du durch einfaches Auflegen der Karte deinen aktuellen Spielstand sowie deine persönlichen Highscores direkt darauf abspeichern.</p>
+    <p><em>DOOM</em></p>
+    <ul>
+      <li>Erscheinungsjahr: 1993 von id Software</li>
+      <li>Genre: Ego-Shooter (First-Person-Shooter), Singleplayer</li>
+      <li>Kurzbeschreibung: Der Wegbereiter aller modernen Shooter: Kämpfe dich in rasantem Tempo durch finstere Raumstationen auf den Marsmonden und stell dich Horden aus der Unterwelt. Pure 90er-Action mit Kult-Soundtrack.</li>
+    </ul>
+    <p><em>TETRIS</em></p>
+    <ul>
+      <li>Erscheinungsjahr: 1984 von Alexei Paschitnow</li>
+      <li>Genre: Puzzle / Geschicklichkeit, Singleplayer</li>
+      <li>Kurzbeschreibung: Das wohl bekannteste Puzzlespiel der Welt. Drehe und platziere die fallenden Tetrissteine so geschickt, dass lückenlose Reihen entstehen, während das Tempo mit jedem Level anzieht.</li>
+    </ul>
+    <p><em>PAC-MAN</em></p>
+    <ul>
+      <li>Erscheinungsjahr: 1980 von Namco (Tōru Iwatani)</li>
+      <li>Genre: Maze / Arcade-Klassiker, Singleplayer</li>
+      <li>Kurzbeschreibung: Die unangefochtene Ikone der Spielhallen-Ära. Steuere Pac-Man mit dem präzisen Joystick durch das Labyrinth, friss alle Punkte und weiche den vier Geistern Blinky, Pinky, Inky und Clyde aus – es sei denn, du schnappst dir rechtzeitig eine Kraftpille.</li>
+    </ul>
+    <p><em>SNAKE</em></p>
+    <ul>
+      <li>Erscheinungsjahr: 1976 - Arcade-Ursprung Blockade von Gremlin</li>
+      <li>Genre: Arcade / Geschicklichkeit, Singleplayer</li>
+      <li>Kurzbeschreibung: Simpel im Prinzip, maximal fesselnd im Spielgefühl: Steuere deine Schlange über das Spielfeld, sammle Punkte ein und werde mit jedem Bissen länger – ohne dabei die Wände oder deinen eigenen Schwanz zu berühren.</li>
+    </ul>
+    <p><em>STREET-FIGHTER</em></p>
+    <ul>
+      <li>Erscheinungsjahr: 1987 von Capcom</li>
+      <li>Genre: Fighting Game, Multiplayer</li>
+      <li>Kurzbeschreibung: Der Startschuss einer der größten Kampfspiel-Reihen aller Zeiten. Tritt als Kampfsportler Ryu (oder im Duell als Ken) gegen internationale Kontrahenten an und meistere legendäre Spezialattacken wie den Hadōken über Joystick und die vier Action-Buttons.</li>
+    </ul>
+
+  </div>
+
+  <div class="sec" id="anleitung">
+    <h2>Anleitung:</h2>
+    <p>Durch die folgende Anleitung findest du heraus wie du dein <strong>RETRO67</strong> korrekt benutzt:</p>
+  </div>
+
+  <div class="sec" id="kontakt">
+    <h2>Kontakt:</h2>
+    <p>Du hast Fragen zu unserem Projekt oder Interesse an der Concade RETRO67? Kontaktiere unser Team sehr gerne unter:</p>
+    <ul>
+      <li><strong>E-Mail:</strong> kontakt@concade-arcade.at</li>
+      <li><strong>Projektteam:</strong> Concade (Elias, Alexandra, Karina, Roman, Lukas)</li>
+      <li><strong>Standort:</strong> Österreich, 4030 LINZ Berufsschule 2</li>
+    </ul>
+  </div>
+
+  <div class="sec" id="impressum">
+    <h2>Impressum:</h2>
+    <p><strong>Projektname:</strong> Concade – Arcade-Spielkonsole (RETRO67)</p>
+    <p><strong>Verantwortlich für den Inhalt:</strong> Projektteam Concade (Elias, Alexandra, Karina, Roman, Lukas)</p>
+    <p><strong>Hinweis:</strong> Diese Website wurde im Rahmen eines Schul-/Studienprojekts erstellt. Alle genannten Markennamen (wie Windows 11, RetroArch oder Tetris) sind Eigentum der jeweiligen Rechteinhaber.</p>
+  </div>
+
+</div>
+
+</body>
+</html>
